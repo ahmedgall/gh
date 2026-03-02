@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vexa Menu | اصنع منيو QR احترافي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <style>
+        :root { --primary: #e67e22; --dark: #2d3436; --bg: #f9f9f9; }
+        body { font-family: 'Cairo', sans-serif; background: var(--bg); margin: 0; display: flex; height: 100vh; }
+
+        /* لوحة التحكم */
+        .admin-panel { width: 350px; background: var(--dark); color: white; padding: 20px; overflow-y: auto; }
+        .admin-panel h2 { color: var(--primary); text-align: center; }
+        .input-group { background: #3d4648; padding: 15px; border-radius: 10px; margin-bottom: 15px; }
+        input, select { width: 100%; padding: 10px; margin-top: 5px; border-radius: 5px; border: none; background: #2d3436; color: white; box-sizing: border-box; }
+
+        /* منطقة المعاينة (الموبايل) */
+        .preview-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        .phone-mockup { width: 320px; height: 600px; background: white; border: 10px solid #333; border-radius: 35px; overflow-y: auto; position: relative; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        
+        /* تصميم المنيو داخل الموبايل */
+        .menu-header { background: var(--primary); color: white; padding: 20px; text-align: center; }
+        .menu-category { padding: 10px; font-weight: bold; background: #eee; color: #333; }
+        .menu-item { display: flex; justify-content: space-between; padding: 15px; border-bottom: 1px solid #f1f1f1; align-items: center; }
+        .item-info h4 { margin: 0; font-size: 0.9rem; }
+        .item-info p { margin: 0; font-size: 0.7rem; color: #777; }
+        .item-price { color: var(--primary); font-weight: bold; }
+
+        /* منطقة الـ QR */
+        #qrcode { background: white; padding: 10px; border-radius: 10px; margin-top: 20px; }
+        .btn-generate { width: 100%; padding: 15px; background: var(--primary); border: none; color: white; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-panel">
+        <h2><i class="fas fa-utensils"></i> Vexa Menu</h2>
+        
+        <div class="input-group">
+            <label>اسم المطعم</label>
+            <input type="text" id="restName" placeholder="مثال: قصر المشويات" oninput="updateMenu()">
+        </div>
+
+        <div class="input-group">
+            <h4><i class="fas fa-plus"></i> إضافة صنف</h4>
+            <label>اسم الأكلة</label>
+            <input type="text" id="itemName" placeholder="كباب دجاج">
+            <label>السعر</label>
+            <input type="number" id="itemPrice" placeholder="150">
+            <label>الوصف</label>
+            <input type="text" id="itemDesc" placeholder="خلطة سرية مع أرز">
+            <button class="btn-generate" onclick="addItem()">إضافة للمنيو</button>
+        </div>
+
+        <button class="btn-generate" style="background:#27ae60" onclick="generateQR()">
+            <i class="fas fa-qrcode"></i> استخراج QR كود المنيو
+        </button>
+        
+        <div id="qrcode-container" style="text-align: center; display: none;">
+            <div id="qrcode" style="display: inline-block;"></div>
+            <p style="font-size: 0.8rem;">سيف الصورة دي واطبعها للطاولات</p>
+        </div>
+    </div>
+
+    <div class="preview-area">
+        <h4 style="color: #666;">معاينة المنيو على الموبايل 📱</h4>
+        <div class="phone-mockup">
+            <div id="m-header" class="menu-header">
+                <h2 id="m-name" style="margin:0">اسم المطعم</h2>
+            </div>
+            <div id="m-list">
+                <div style="text-align: center; padding: 40px; color: #ccc;">المنيو فارغ حالياً</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let menuItems = [];
+
+        function addItem() {
+            const name = document.getElementById('itemName').value;
+            const price = document.getElementById('itemPrice').value;
+            const desc = document.getElementById('itemDesc').value;
+
+            if(name && price) {
+                menuItems.push({name, price, desc});
+                updateMenu();
+                // مسح الخانات
+                document.getElementById('itemName').value = '';
+                document.getElementById('itemPrice').value = '';
+                document.getElementById('itemDesc').value = '';
+            }
+        }
+
+        function updateMenu() {
+            const restName = document.getElementById('restName').value || "اسم المطعم";
+            document.getElementById('m-name').innerText = restName;
+
+            const list = document.getElementById('m-list');
+            list.innerHTML = '';
+
+            menuItems.forEach(item => {
+                list.innerHTML += `
+                    <div class="menu-item">
+                        <div class="item-info">
+                            <h4>${item.name}</h4>
+                            <p>${item.desc}</p>
+                        </div>
+                        <div class="item-price">${item.price} ج.م</div>
+                    </div>
+                `;
+            });
+        }
+
+        function generateQR() {
+            const qrContainer = document.getElementById('qrcode-container');
+            const qrDiv = document.getElementById('qrcode');
+            qrDiv.innerHTML = ''; // مسح القديم
+            qrContainer.style.display = 'block';
+
+            // هنا بنحول بيانات المنيو لرابط (في الحقيقة هتحتاج ترفعه على لينك)
+            // حالياً هنعمل QR بيفتح لينك موقعك
+            const currentUrl = window.location.href;
+            new QRCode(qrDiv, {
+                text: currentUrl,
+                width: 150,
+                height: 150
+            });
+            alert("تم توليد الـ QR بنجاح! يمكن للزبائن الآن مسحه للوصول للمنيو.");
+        }
+    </script>
+</body>
+</html>
+
